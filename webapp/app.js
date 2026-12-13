@@ -452,7 +452,7 @@ function nameWall(all, mine) {                        // everyone who took part,
   const lanes = rows.map((r, ri) => {
     let list = r.slice(); while (list.length < 8) list = list.concat(r);          // long enough that one copy is wider than the screen
     const set = () => list.map(pill);
-    return h("div", { class: "lane" + (ri % 2 ? " back" : ""), "aria-hidden": "true" },
+    return h("div", { class: "lane" + (ri % 2 ? "" : " back"), "aria-hidden": "true" },
       h("div", { class: "track", style: "--dur:" + Math.max(34, list.length * 5) + "s;animation-delay:" + (-ri * 9) + "s" }, h("div", { class: "set" }, set()), h("div", { class: "set" }, set())));
   });
   return h("section", { class: "wall", "aria-labelledby": "wall-h" },
