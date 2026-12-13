@@ -41,7 +41,7 @@ async def lifespan(app):
     db.init_db()
     get_models()
     task = None
-    if push.enabled():                                   # review reminders: a light check inside this process (backend.push)
+    if push.enabled() and not config.PILOT_OVER:                                   # review reminders: a light check inside this process (backend.push)
         lg = logging.getLogger("remem.push")
         if not lg.handlers:
             h = logging.StreamHandler(); h.setFormatter(logging.Formatter("%(levelname)s:     %(name)s %(message)s")); lg.addHandler(h)
@@ -166,7 +166,7 @@ def login(body: LoginIn):
         db.audit(conn, "login", u["user_id"], ts=now_ms())
         consent = bool(u["consent_at"]) and u["consent_version"] == config.CONSENT_VERSION
         return {"token": token, "role": u["role"], "username": u["username"], "consent_ok": consent,
-                "profile_ok": u["role"] == "admin" or _has_profile(conn, u["user_id"])}
+                "profile_ok": u["role"] == "admin" or _has_profile(conn, u["user_id"]), "pilot_over": auth.pilot_over_for(u)}
 
 
 @api.post("/auth/logout")
@@ -187,7 +187,31 @@ def profile_form(user=Depends(auth.current_user)):
         done = _has_profile(conn, user["user_id"])
         row = conn.execute("SELECT full_name FROM profiles WHERE user_id=?", (user["user_id"],)).fetchone()
     consent_ok = bool(user["consent_at"]) and user["consent_version"] == config.CONSENT_VERSION
-    return {"done": done, "consent_ok": consent_ok, "name": row["full_name"] if row else None, "topics": [{"id": t["id"], "title": t["title"].split(":")[0], "subject": t["subject"]} for t in topics.all_topics()]}
+    return {"done": done, "consent_ok": consent_ok, "pilot_over": auth.pilot_over_for(user), "name": row["full_name"] if row else None, "topics": [{"id": t["id"], "title": t["title"].split(":")[0], "subject": t["subject"]} for t in topics.all_topics()]}
+
+
+def _first(full: str | None) -> str:
+    w = (full or "").split()
+    return w[0].capitalize() if w else ""
+
+
+@api.get("/auth/thanks")
+def thanks(user=Depends(auth.current_user)):
+    """Names for the pilot-finished page. thanks.txt (one name per line, # for comments) if it exists, else the first names of students who answered."""
+    names: list[dict] = []
+    try:                                                   # "Name" or "Name | role" (a role makes the name stand out)
+        for l in config.THANKS_FILE.read_text(encoding="utf-8").splitlines():
+            if l.strip() and not l.lstrip().startswith("#"):
+                n, _, role = l.partition("|")
+                names.append({"name": n.strip(), "role": role.strip()})
+    except OSError:
+        pass
+    if not names:
+        with db.session() as conn:
+            rows = conn.execute("""SELECT p.full_name FROM users u JOIN profiles p ON p.user_id=u.user_id
+                                   WHERE u.role='student' AND EXISTS (SELECT 1 FROM responses r WHERE r.user_id=u.user_id) ORDER BY u.user_id""").fetchall()
+        names = [{"name": n, "role": ""} for n in (_first(r["full_name"]) for r in rows) if n]
+    return {"names": names[:60]}
 
 
 @api.post("/auth/profile")

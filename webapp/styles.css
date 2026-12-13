@@ -543,3 +543,30 @@ body:has(.testbar) .credit, body:has(.readbar) .credit, body:has(main [aria-busy
 /* the launch screen in a dark browser tab: dark paper instead of a bright flash (an installed app keeps the system splash colour) */
 .sp-dark #splash { background: #121318; }
 .sp-dark .sp-word { color: #ecebe6; }
+
+/* ---- pilot finished: everyone who took part, in slow drifting rows */
+.wall { margin: 28px 0 8px; }
+.wall h2 { margin-top: 0; }
+.wall .lanes { display: grid; gap: 10px; margin: 14px -16px 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+.wall .lane { overflow: hidden; }
+.wall .track { display: flex; width: max-content; animation: wall-run var(--dur, 40s) linear infinite; }
+.wall .lane.back .track { animation-direction: reverse; }
+.wall .set { display: flex; gap: 10px; padding-right: 10px; }
+.wall .pill { flex: none; padding: 9px 18px; border-radius: 999px; font-weight: 600; font-size: var(--fs-md); white-space: nowrap; border: 1.5px solid transparent; }
+.wall .pill { background: var(--tint); color: var(--ink); }
+.wall .pill.me { background: #ffb23f; color: #171a2b; box-shadow: 0 0 0 3px rgba(255, 178, 63, .35); }      /* the amber of the Remem dot */
+.wall .vip { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 0; }
+.wall .vip-one { flex: 1 1 200px; background: var(--hero); color: var(--on-hero); border: 1.5px solid var(--hero-edge); border-radius: var(--r-block); padding: 12px 16px; display: grid; gap: 2px; }
+.wall .vip-one b { font-size: var(--fs-lead); line-height: 1.15; letter-spacing: -.01em; }
+.wall .vip-role { font-size: var(--fs-xs); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #ffb23f; }
+.wall .vip-one.me { box-shadow: 0 0 0 3px rgba(255, 178, 63, .45); }
+.wall .lanes:hover .track, .wall .lanes:active .track { animation-play-state: paused; }
+@keyframes wall-run { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .wall .lanes { display: block; margin: 14px 0 0; -webkit-mask-image: none; mask-image: none; }
+  .wall .lane { display: contents; }
+  .wall .track { display: contents; animation: none; }
+  .wall .set { display: contents; }
+  .wall .set + .set { display: none; }
+  .wall .lanes { display: flex; flex-wrap: wrap; gap: 8px; }
+}

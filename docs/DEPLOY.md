@@ -48,3 +48,12 @@ Passwords are printed once; hand them out privately. Up to 15 student accounts (
 
 ## Security checklist
 SSH key login only; firewall allows 22/80/443 only (setup script enables `ufw`); `.env` mode 600; no secrets in the repo; HTTPS only; pilot data and backups never committed.
+
+The thank-you page lists the names in `data/pilot/thanks.txt` (one per line; copy it to `/opt/remem/data/pilot/thanks.txt`). The file is not in git. Without it the page uses the first names of students who answered.
+
+## After the project: shutting the server down
+The pilot is over and the server is only kept for the viva. When it is no longer needed:
+1. Copy the newest backup and the live database to your PC (`python -m eval_dashboard.pull_backup`, or `scp`) and keep one copy somewhere safe.
+2. Delete the Oracle instance, its boot volume and any reserved public IP in the Oracle console (an Always Free instance costs nothing, but a Pay As You Go tenancy can bill for anything outside the free limits). Then close the tenancy or downgrade it.
+3. Rotate or delete the Gemini API key in Google AI Studio.
+4. To bring the app back for a re-presentation, run it locally (`python -m uvicorn backend.main:app --port 8000`) with the offline demo account (see the README); no server is needed.

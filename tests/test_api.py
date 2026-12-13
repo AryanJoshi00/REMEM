@@ -594,3 +594,36 @@ def test_admin_phone_view(client):
     q = client.get("/api/admin/final-questions", headers=ha).json()["people"]
     assert len(q) == 1 and q[0]["username"] == "p01" and len(q[0]["concepts"]) == 2
     assert all(0 <= x["correct"] < len(x["options"]) for c in q[0]["concepts"] for x in c["questions"])
+
+
+def test_pilot_over_students_get_thanks_only(client, monkeypatch):
+    """Once the pilot is over, real students get no questions or reminders; demo and owner accounts carry on."""
+    hs = login(client, "p01", "pw-for-p01!")
+    make_concepts(client, hs)
+    hd = login(client, "demo", "demo-pass-1")
+    monkeypatch.setattr(config, "PILOT_OVER", True)
+    r = client.post("/api/auth/login", json={"username": "p01", "password": "pw-for-p01!"})
+    assert r.status_code == 200 and r.json()["pilot_over"] is True
+    h2 = {"Authorization": "Bearer " + r.json()["token"]}
+    assert client.get("/api/auth/profile", headers=h2).json()["pilot_over"] is True
+    for path in ("/api/due", "/api/concepts", "/api/topics", "/api/test/next", "/api/push/key"):
+        assert client.get(path, headers=hs).status_code == 410, path
+    assert client.post("/api/notes", json={"title": "x", "text": NOTE}, headers=hs).status_code == 410
+    assert client.post("/api/respond", json={"question_id": 1, "chosen_index": 0, "idempotency_key": "k"}, headers=hs).status_code in (410, 422)
+    assert client.post("/api/auth/logout", headers=hs).status_code == 200            # signing out still works
+    r = client.post("/api/auth/login", json={"username": "demo", "password": "demo-pass-1"})
+    assert r.json()["pilot_over"] is False
+    assert client.get("/api/due", headers=hd).status_code == 200                       # demo accounts are not real users
+    monkeypatch.setattr(config, "PILOT_OVER", False)                                   # the switch reopens the app for a re-presentation
+    assert client.get("/api/due", headers=login(client, "p02", "pw-for-p02!")).status_code == 200
+
+
+def test_thanks_names_from_file_then_from_profiles(client, tmp_path, monkeypatch):
+    h = login(client, "p01", "pw-for-p01!")
+    monkeypatch.setattr(config, "THANKS_FILE", tmp_path / "none.txt")
+    assert client.get("/api/auth/thanks", headers=h).json()["names"] == []            # nobody has answered yet
+    f = tmp_path / "thanks.txt"
+    f.write_text("# comment\nHazel Ma'am | my guide\n\nBhameksh\n", encoding="utf-8")
+    monkeypatch.setattr(config, "THANKS_FILE", f)
+    assert client.get("/api/auth/thanks", headers=h).json()["names"] == [{"name": "Hazel Ma'am", "role": "my guide"}, {"name": "Bhameksh", "role": ""}]
+    assert client.get("/api/auth/thanks").status_code == 401                            # signed-in people only

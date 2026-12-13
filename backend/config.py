@@ -43,6 +43,11 @@ SESSION_GAP_MS = 30 * 60 * 1000
 ABILITY_GAMMA = 0.9
 CONSENT_VERSION = "v2"
 
+# The pilot is over: real students (role "student") see only a thank-you page, get no questions and no reminders.
+# Demo, guide, tester and owner accounts are unaffected. Set REMEM_PILOT_OVER=0 to reopen everything (e.g. for a re-presentation).
+PILOT_OVER = os.getenv("REMEM_PILOT_OVER", "1") == "1"
+THANKS_FILE = Path(os.getenv("REMEM_THANKS_FILE", ROOT / "data" / "pilot" / "thanks.txt"))   # names on the thank-you page, one per line; never committed
+
 # Review reminders (web push). Off until both keys are set; make them once with `python -m backend.push keys`.
 VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY", "")
 VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY", "")

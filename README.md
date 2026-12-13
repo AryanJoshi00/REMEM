@@ -17,7 +17,8 @@ It is evaluated three ways: a held-out calibration study on the public EdNet dat
 - **One daily test:** every concept that is due is mixed into one short test, with one easier and one harder question per concept and no concept names. Right answers are shown at the end of the test.
 - **Concepts and the memory curve:** each concept shows predicted recall now, mastery, and its forgetting curve against the 85% target.
 - **Reminders:** optional web push, at most one a day between 9 am and 9 pm (India time), only when something is due. The app-icon badge shows how many questions are waiting.
-- **The Remem Test:** near the end of the pilot the owner opens a delayed test of three unseen questions per concept, shuffled, with no feedback until the score. It does not change any schedule.
+- **The Remem Test:** at the end of the pilot the owner opens a delayed test of three unseen questions per concept, shuffled, with no feedback until the score. It does not change any schedule.
+- **Pilot finished:** the pilot ended on 13 Dec 2026. Real student accounts now see only a thank-you page: no questions, no new notes, no reminders. Demo, guide, tester and owner accounts work as before. `REMEM_PILOT_OVER=0` in `.env` reopens the full app.
 - **Three scheduling methods, randomised per concept:** REMEM, SM-2 and a fixed 3-day gap, balanced within each student. Students never see which method a concept uses.
 - **Owner's view:** an admin account sees the pilot on the phone (people, activity, the method comparison, the Remem Test and every reminder message) instead of the student app.
 
@@ -34,7 +35,7 @@ It is evaluated three ways: a held-out calibration study on the public EdNet dat
 | `models/offsets.py`, `models/links.py`, `scheduler/replay.py` | Hierarchical offsets (Experiment 4), concept-link feature (Experiment 9) and replay checks (Experiment 6) |
 | `artifacts/` | Fitted parameters used by the app, the six ready-made topics and their question banks |
 | `eval_dashboard/` | Streamlit dashboard: pilot monitor, Remem Test switch, findings and experiment results |
-| `deploy/`, `docs/DEPLOY.md` | Server setup (systemd, Caddy HTTPS, nightly backup) |
+| `deploy/`, `docs/DEPLOY.md` | Server setup (systemd, Caddy HTTPS, nightly backup) and how to shut it down |
 | `docs/` | Specification, deployment guide, per-module viva notes |
 | `tests/` | Unit and API tests |
 
@@ -111,7 +112,7 @@ Outputs are written to `experiments/results/` (tables and a figure) and appended
 - On EdNet, a power-law forgetting term improves calibration over a non-forgetting model, but feature-driven personalisation adds very little. The app therefore starts from a documented prior (see the specification, decision D15).
 - In SimLab, threshold scheduling matches a fixed interval that was tuned with knowledge of the true memory, and needs about half the reviews of SM-2 at the same coverage. It does not show a benefit from per-student personalisation.
 - Small offline gains from per-concept and per-student offsets, and a larger one from the recent-failures-on-related-concepts feature (about half of that gain is a general recent-failure signal). The forgetting term and the power-law curve matter most; single student features add almost nothing. None of these extensions is deployed.
-- The live pilot (up to 10 people, about 14 days) is running. It checks whether predicted recall is calibrated on real study material and compares the three methods descriptively; ten people are too few for significance tests.
+- The live pilot is finished (14 students; 13 took the Remem Test, one dropped out; about 107 concepts). On the delayed Remem Test REMEM scored 55%, SM-2 56% and a fixed 3-day gap 67%, with fewer reviews and longer gaps for REMEM. Its predicted recall was too optimistic at gaps of 4+ days. This is descriptive only: the sample is too small for significance tests. Details and likely viva questions: [docs/viva/05_scheduler_replay.md](docs/viva/05_scheduler_replay.md).
 
 These are results on simulated learners and one public dataset; they are not evidence that the app improves learning for people.
 

@@ -74,6 +74,9 @@ async function api(path, opts = {}) {
     const d = await r.clone().json().catch(() => ({}));                     // (e.g. after going back from the consent screen):
     if (d.detail === "Consent required") { store.del("remem_consented"); location.replace("#/about"); const e = new Error("Finish signing up first."); e.status = 403; throw e; }
   }
+  if (r.status === 410 && S.token && S.role === "student") {                 // the pilot is over: every student screen becomes the thank-you page
+    store.set("remem_over", "1"); setBadge(0); store.del("remem_due"); route(); const e = new Error("The pilot is over."); e.status = 410; throw e;
+  }
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
     const d = data.detail;                                                   // a 422 sends a list of problems; show the first one in words
@@ -110,7 +113,7 @@ function signOut(call = true) {
     })();
   }
   setBadge(0); S.token = S.role = S.user = null;
-  ["remem_token", "remem_role", "remem_user", "remem_queue", "remem_due", "remem_consented", "remem_name"].forEach(store.del);
+  ["remem_token", "remem_role", "remem_user", "remem_queue", "remem_due", "remem_consented", "remem_name", "remem_over"].forEach(store.del);
   if ("caches" in window) caches.delete("remem-api").catch(() => {});
   location.hash = "#/login"; route();
 }
@@ -348,6 +351,7 @@ function renderNav() {
     });
     return;
   }
+  if (S.token && S.role === "student" && store.get("remem_over") === "1") return;   // the pilot is over: nothing to navigate
   if (!S.token || /^#\/(about|consent)$/.test(cur) || store.get("remem_consented") !== "1") return;   // no browsing before the intro form and consent
   [["#/", "Today", "today"], ["#/notes", "Topics", "notes"], ["#/concepts", "Concepts", "concepts"], ["#/me", "Me", "me"]].forEach(([href, label, ic]) => {
     const on = href === "#/" ? cur === "#/" : cur.startsWith(href);
@@ -381,7 +385,7 @@ function viewLogin() {
       const r = await api("/auth/login", { method: "POST", body: { username: u.value.trim(), password: p.value } });
       S.token = r.token; S.role = r.role; S.user = r.username;
       if (r.consent_ok) store.set("remem_consented", "1"); else store.del("remem_consented");
-      store.set("remem_token", r.token); store.set("remem_role", r.role); store.set("remem_user", r.username);
+      store.set("remem_token", r.token); store.set("remem_role", r.role); store.set("remem_user", r.username); store.set("remem_over", r.pilot_over ? "1" : "0");
       const to = !r.profile_ok ? "#/about" : (r.consent_ok ? "#/" : "#/consent");
       if (location.hash === to || (!location.hash && to === "#/")) route(); else location.replace(to);   // replace: back never returns to the sign-in form
     } catch (ex) { err.textContent = errText(ex); go.disabled = false; if (!isOffline(ex)) { p.focus(); p.select(); } }
@@ -435,6 +439,50 @@ async function viewConsent() {
   mount(h("h1", {}, "Before you start"), h("div", { class: "panel consent" }, h("p", { class: "consent-head" }, head),
         h("ul", {}, lines.map(l => h("li", {}, l.replace(/^- /, ""))))), ok,
         h("p", {}, h("button", { class: "block", onclick: () => signOut() }, "No thanks, sign out")));
+}
+
+function nameWall(all, mine) {                        // everyone who took part, in slow drifting rows; the reader's own name is lit, the guide and teammate stand apart
+  const special = all.filter(p => p.role), names = all.filter(p => !p.role).map(p => p.name);
+  const rowsN = names.length > 5 ? 2 : 1;
+  const me = (mine || "").trim().toLowerCase();
+  const isMe = n => me && n.toLowerCase().split(/\s+/)[0] === me;
+  const mi = Math.max(0, names.findIndex(isMe));                                 // the reader's own name leads the first row, so it is in view at once
+  const rows = names.length ? Array.from({ length: rowsN }, (_, i) => { const k = (mi + Math.round(i * names.length / rowsN)) % names.length; return names.slice(k).concat(names.slice(0, k)); }) : [];   // every row carries everyone, started at a different place
+  const pill = n => h("span", { class: "pill" + (isMe(n) ? " me" : "") }, n);
+  const lanes = rows.map((r, ri) => {
+    let list = r.slice(); while (list.length < 8) list = list.concat(r);          // long enough that one copy is wider than the screen
+    const set = () => list.map(pill);
+    return h("div", { class: "lane" + (ri % 2 ? " back" : ""), "aria-hidden": "true" },
+      h("div", { class: "track", style: "--dur:" + Math.max(34, list.length * 5) + "s;animation-delay:" + (-ri * 9) + "s" }, h("div", { class: "set" }, set()), h("div", { class: "set" }, set())));
+  });
+  return h("section", { class: "wall", "aria-labelledby": "wall-h" },
+    h("h2", { id: "wall-h" }, "Thank you, each one of you"),
+    special.length ? h("div", { class: "vip" }, special.map(p => h("div", { class: "vip-one" + (isMe(p.name) ? " me" : "") }, h("span", { class: "vip-role" }, p.role), h("b", {}, p.name)))) : null,
+    h("ul", { class: "vh" }, all.map(p => h("li", {}, p.name + (p.role ? ", " + p.role : "")))),
+    h("div", { class: "lanes" }, lanes));
+}
+async function viewThanks() {                         // real students only, once the pilot is over: a thank-you and nothing else to do
+  setBadge(0);
+  const nameEl = h("span", {}, store.get("remem_name") || "");
+  const wall = h("div", { class: "wall-slot" });
+  mount(h("h1", {}, "Thank you", nameEl.textContent ? ", " : "", nameEl),
+    h("div", { class: "panel thanks" },
+      h("p", {}, h("b", {}, "The Remem pilot is now finished.")),
+      h("p", {}, "The Remem Test was the final task. I've collected the data from my regular and my irregular participants alike, and all of it now goes into evaluating my final-year project."),
+      h("p", {}, "Thank you for taking the time to help me, for putting up with my constant reminders, and for sharing your honest feedback. I'm genuinely grateful to each one of you."),
+      h("p", {}, "Hopefully Remem helped you remember something along the way too."),
+      h("p", {}, h("b", {}, "Thank you, my guinea pigs ", h("span", { "aria-hidden": "true" }, "\u2665\uFE0E"), h("span", { class: "vh" }, "(love)"))),
+      h("p", { class: "muted" }, "Duaon mein yaad rakhna. Aur bhoolne lago toh Remem pe revise kar lena."),
+      h("p", { class: "muted" }, "Aryan Joshi")),
+    wall,
+    h("p", { class: "muted small" }, "Nothing more to do here. No new questions will appear and the reminders have stopped. Your answers stay under your account number, never your name."),
+    h("button", { class: "block", type: "button", onclick: () => signOut() }, "Sign out"));
+  api("/auth/thanks").then(t => { if (t.names && t.names.length) wall.replaceWith(nameWall(t.names, store.get("remem_name"))); }).catch(() => {});
+  try {
+    const f = await api("/auth/profile");
+    if (!f.pilot_over) { store.set("remem_over", "0"); route(); return; }                    // reopened by the owner: back to the app
+    const n = firstName(f.name); if (n && n !== nameEl.textContent) { store.set("remem_name", n); viewThanks(); }
+  } catch (e) { /* the page is complete without a name */ }
 }
 
 function renderHome(d) {
@@ -1254,6 +1302,7 @@ function route() {
     if (a) { location.replace("#/"); return; }
     return viewAdmin();
   }
+  if (S.role === "student" && store.get("remem_over") === "1") { if (hash !== "#/") { location.replace("#/"); return; } return viewThanks(); }                    // the pilot is over for real students
   if (a !== "about" && a !== "consent" && store.get("remem_consented") !== "1") return signUpGate();   // no screen before the intro form and consent
   switch (a) {
     case "about": return viewAbout();

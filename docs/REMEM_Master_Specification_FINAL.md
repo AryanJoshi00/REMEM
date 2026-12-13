@@ -2,7 +2,7 @@
 
 **Personalized Knowledge Retention, Forgetting Prediction and Adaptive Review Scheduling**
 Final-year major project · Owner: Aryan Joshi (builder) · Presenters: Aryan & Bhameksh
-**Version 3.0 FINAL — 8 November 2026.** This file replaces `sources/REMEM_Master_Specification.md` (v1.0/v2.0), which is kept only as history. It is the single source of truth: if code, report or slides disagree with this file, fix the disagreement here first, then in the code.
+**Version 3.0 FINAL — 8 November 2026.** This file replaces the earlier v1.0/v2.0 specification (archived). It is the single source of truth: if code, report or slides disagree with this file, fix the disagreement here first, then in the code.
 
 ---
 
@@ -498,6 +498,9 @@ Voluntary; can withdraw and request deletion; consent screen before any data is 
 
 ### 17.5 Start gate
 Gate G2 (§23). A smoke test with Bhameksh precedes the first invitation. If G2 slips beyond 24 Nov the pilot is shortened to 10 days and reported as exploratory.
+
+### 17.6 Outcome (closed 13 Dec 2026)
+The Remem Test closed on 13 Dec 2026 and data collection ended; from then on real student accounts see only a thank-you page (`REMEM_PILOT_OVER`, default on) and no questions or reminders are generated. 14 students took part: 13 completed the Remem Test, one dropped out after a day. About 107 concepts were randomised across the three arms. Delayed-test score (mean of student means): REMEM 55%, SM-2 56%, fixed 3-day 67%; REMEM used the fewest reviews (6.9 per concept against 8.9 and 10.7) with the longest gaps (7.2 days against 4.8 and 4.5), and its predicted recall was optimistic at long gaps. Reported descriptively, with no significance claim and no claim that REMEM improves learning (§18). The full answer and viva questions are in `docs/viva/05_scheduler_replay.md`. The pilot data stays on the owner's PC and is not committed.
 
 ## 18. Claims policy (what the report may and may not say)
 

@@ -109,7 +109,13 @@ def current_user(token: str = Depends(_bearer)):
     return row
 
 
+def pilot_over_for(user) -> bool:
+    return bool(config.PILOT_OVER and user["role"] == "student")
+
+
 def consented_user(user=Depends(current_user)):
+    if pilot_over_for(user):
+        raise HTTPException(410, "The pilot is over")
     if not user["consent_at"] or user["consent_version"] != config.CONSENT_VERSION:
         raise HTTPException(403, "Consent required")
     return user
